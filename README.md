@@ -1,8 +1,10 @@
 # Project IX
 
+[![CI](https://github.com/thihanhein20/project_4X/actions/workflows/ci.yml/badge.svg)](https://github.com/thihanhein20/project_4X/actions/workflows/ci.yml)
+
 **Computer-based IELTS practice platform**
 
-*Practice. Progress. Perform.*
+_Practice. Progress. Perform._
 
 ## 1. Overview
 
@@ -69,17 +71,17 @@ Keep answer keys server-side during examinations. Validate submissions on the se
 
 ### Phase 1 - Foundation
 
-- [ ] Project setup and database design.
-- [ ] Reading interface and passage rendering.
-- [ ] Question rendering, timer and navigation.
-- [ ] Basic practice session with original sample content.
+- [x] Project setup and database design.
+- [x] Reading interface and passage rendering.
+- [x] Question rendering, timer and navigation.
+- [x] Basic practice session with original sample content.
 
 ### Phase 2 - Examination engine
 
-- [ ] Implement MVP question types.
-- [ ] Automatic answer saving and recovery.
-- [ ] Submission, answer validation and scoring.
-- [ ] Results and answer review.
+- [x] Implement MVP question types.
+- [x] Automatic answer saving and recovery.
+- [x] Submission, answer validation and scoring.
+- [x] Results and answer review.
 
 ### Phase 3 - Content and analytics
 
@@ -104,3 +106,100 @@ Keep answer keys server-side during examinations. Validate submissions on the se
 - Architecture: modular monolith.
 
 The proposed stack, feature priorities and Academic Reading scope are initial design decisions, not fixed requirements. Prioritise a usable reading examination engine before complex dashboards or AI features.
+
+## 12. Access codes (no login)
+
+Candidates never create an account. On their first visit they receive a personal access code such as
+`K7QM-4XPD-92HT` (12 characters, about 60 bits of randomness, without look-alike characters such as
+`0`/`O` or `1`/`I`/`L`). Entering the code on any device restores their tests and results.
+
+- Only an HMAC-SHA256 digest of the code is stored (keyed with `ACCESS_CODE_SECRET`).
+- The code is kept in an HTTP-only, SameSite=Lax cookie; it is the candidate's only credential.
+- Attempts belonging to another code are reported as "not found".
+- Changing `ACCESS_CODE_SECRET` invalidates every existing code.
+
+## 13. Getting started
+
+Requirements: Node.js 22+ and npm. PostgreSQL 16 is optional for local development.
+
+```bash
+npm install
+cp .env.example .env
+npm run dev
+```
+
+Open http://localhost:3000. Without `DATABASE_URL`, the app uses an in-memory store with the sample
+test (data is lost on restart). To use PostgreSQL, set `DATABASE_URL` in `.env`, then:
+
+```bash
+npm run db:deploy   # apply migrations
+npm run db:seed     # load the original sample test (idempotent)
+```
+
+To run the whole production stack (PostgreSQL, migrations, app and Nginx on http://localhost:8080):
+
+```bash
+docker compose up --build
+```
+
+### Scripts
+
+| Script                                  | Purpose                                                 |
+| --------------------------------------- | ------------------------------------------------------- |
+| `npm run dev` / `build` / `start`       | Develop, build and serve the app                        |
+| `npm run lint` / `format` / `typecheck` | ESLint, Prettier and TypeScript checks                  |
+| `npm test` / `test:coverage`            | Unit, component and integration tests (Vitest)          |
+| `npm run test:e2e`                      | End-to-end tests in Chromium (Playwright)               |
+| `npm run check`                         | Everything CI's first job runs                          |
+| `npm run db:migrate`                    | Create a migration after editing `prisma/schema.prisma` |
+| `npm run db:deploy` / `db:seed`         | Apply migrations / load sample content                  |
+
+## 14. Project structure
+
+```
+prisma/                     schema, migrations and seed script
+src/
+  app/                      Next.js routes: pages and /api route handlers (thin)
+  components/               shared UI primitives (shadcn/ui style)
+  lib/                      framework-free helpers (env, errors, formatting)
+  server/                   composition root, session cookie, HTTP helpers
+  modules/
+    candidate/              access codes: domain, service, repositories, UI
+    reading/
+      domain/               pure logic: content schema, marking, band scores, timing rules
+      application/          use cases (ReadingService) and repository ports
+      infrastructure/       Prisma and in-memory repositories
+      content/              original sample tests
+      ui/                   exam screen, results and dashboard components
+e2e/                        Playwright tests
+test/                       shared test fixtures and setup
+```
+
+Dependencies point inwards: `domain` has no framework imports, `application` depends on `domain`
+and on repository interfaces, and `infrastructure` implements those interfaces. The composition root
+in `src/server/container.ts` chooses PostgreSQL or the in-memory store.
+
+Reading content is stored as an immutable, versioned JSON document validated by Zod
+(`src/modules/reading/domain/content-schema.ts`). Answer keys never leave the server during an
+attempt; the public schema strips them. Deadlines are stored on the server, answers saved shortly
+after the deadline are accepted within a 30-second grace period, expired attempts are submitted
+automatically, and submission is idempotent.
+
+## 15. Testing and CI/CD
+
+- **Unit and component tests** (Vitest, Testing Library) cover the domain, services, the autosave
+  queue, highlighting and UI components.
+- **Integration tests** run the Prisma repositories against PostgreSQL when `DATABASE_URL` is set.
+- **End-to-end tests** (Playwright) drive the real app: access codes, full and passage practice,
+  autosave across a refresh, highlighting, submission, results and access control.
+
+GitHub Actions:
+
+- `ci.yml` (every push and pull request): format check, lint, typecheck, unit and integration tests
+  with coverage, end-to-end tests against PostgreSQL, and a Docker build.
+- `cd.yml` (pushes to `main` and `v*` tags): publishes `ghcr.io/<owner>/<repo>` and
+  `ghcr.io/<owner>/<repo>-migrator` images. Deployment over SSH using `docker-compose.prod.yml` is
+  opt-in: set the `DEPLOY_ENABLED` variable and the secrets listed at the top of the workflow.
+
+Branches: `main` holds released work; development happens on `claude/dev` and reaches `main`
+through pull requests. See [CONTRIBUTING.md](CONTRIBUTING.md) for coding standards.
