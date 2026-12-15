@@ -44,7 +44,21 @@ jobs:
     needs: quality
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      # The production server (`next start`) refuses to run without these.
+      # Set the HEAVEN_TEST_APP_URL repository variable to point tests at a separate Heaven
+      # app, so test candidates and attempts stay out of the live data.
+      HEAVEN_APP_URL: ${{ vars.HEAVEN_TEST_APP_URL || 'https://heaven.hanindustries.net/data/v1/project_4x_app' }}
+      HEAVEN_APP_KEY: ${{ secrets.HEAVEN_APP_KEY }}
+      # CI-only value; it never reaches a deployed environment.
+      ACCESS_CODE_SECRET: ci-only-access-code-secret-not-used-anywhere-else
     steps:
+      - name: Check required secrets
+        run: |
+          if [ -z "$HEAVEN_APP_KEY" ]; then
+            echo "::error::The HEAVEN_APP_KEY repository secret is not set (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
