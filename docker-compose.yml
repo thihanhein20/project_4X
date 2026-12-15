@@ -1,34 +1,9 @@
-# Local production-like stack: PostgreSQL, migrations, the app and Nginx.
-#   cp .env.example .env   # then set ACCESS_CODE_SECRET and POSTGRES_PASSWORD
+# Local production-like stack: the app and Nginx, backed by Heaven App Data.
+#   cp .env.example .env   # then set HEAVEN_APP_KEY and ACCESS_CODE_SECRET
 #   docker compose up --build
 # The app is then served at http://localhost:8080
 
 services:
-  db:
-    image: postgres:16-alpine
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER:-project_ix}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-project_ix}
-      POSTGRES_DB: ${POSTGRES_DB:-project_ix}
-    volumes:
-      - postgres-data:/var/lib/postgresql/data
-    healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
-      interval: 5s
-      timeout: 5s
-      retries: 10
-
-  migrate:
-    build:
-      context: .
-      target: migrator
-    environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-project_ix}:${POSTGRES_PASSWORD:-project_ix}@db:5432/${POSTGRES_DB:-project_ix}
-    depends_on:
-      db:
-        condition: service_healthy
-
   app:
     image: ${APP_IMAGE:-project-ix:local}
     build:
@@ -36,11 +11,9 @@ services:
       target: runner
     restart: unless-stopped
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-project_ix}:${POSTGRES_PASSWORD:-project_ix}@db:5432/${POSTGRES_DB:-project_ix}
+      HEAVEN_APP_URL: ${HEAVEN_APP_URL:?Set HEAVEN_APP_URL in .env}
+      HEAVEN_APP_KEY: ${HEAVEN_APP_KEY:?Set HEAVEN_APP_KEY in .env}
       ACCESS_CODE_SECRET: ${ACCESS_CODE_SECRET:?Set ACCESS_CODE_SECRET in .env}
-    depends_on:
-      migrate:
-        condition: service_completed_successfully
 
   nginx:
     image: nginx:1.27-alpine
@@ -51,6 +24,3 @@ services:
       - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
     depends_on:
       - app
-
-volumes:
-  postgres-data:

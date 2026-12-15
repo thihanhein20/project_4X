@@ -30,7 +30,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['prisma/**/*.ts', 'scripts/**/*.ts'],
+    files: ['scripts/**/*.ts'],
     rules: { 'no-console': 'off' },
   },
   globalIgnores([

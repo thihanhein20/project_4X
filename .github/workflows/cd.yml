@@ -1,6 +1,6 @@
 name: CD
 
-# Publishes container images to GitHub Container Registry and, when configured, deploys them.
+# Publishes the app image to GitHub Container Registry and, when configured, deploys it.
 #
 # Deployment is opt-in. To enable it, create a `production` environment in the repository
 # settings with:
@@ -58,24 +58,6 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - id: migrator-meta
-        uses: docker/metadata-action@v6
-        with:
-          images: ghcr.io/${{ github.repository }}-migrator
-          tags: |
-            type=sha,format=long
-            type=ref,event=branch
-            type=semver,pattern={{version}}
-      - name: Publish migrator image
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          target: migrator
-          push: true
-          tags: ${{ steps.migrator-meta.outputs.tags }}
-          labels: ${{ steps.migrator-meta.outputs.labels }}
-          cache-from: type=gha
-
   deploy:
     name: Deploy to production
     needs: publish
@@ -93,7 +75,7 @@ jobs:
           printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_deploy
           chmod 600 ~/.ssh/id_deploy
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
-      - name: Pull images, migrate and restart
+      - name: Pull app image and restart
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
@@ -101,5 +83,5 @@ jobs:
           IMAGE_TAG: sha-${{ github.sha }}
         run: |
           ssh -i ~/.ssh/id_deploy "$DEPLOY_USER@$DEPLOY_HOST" \
-            "cd '$DEPLOY_PATH' && IMAGE_TAG='$IMAGE_TAG' docker compose -f docker-compose.prod.yml pull \
+            "cd '$DEPLOY_PATH' && IMAGE_TAG='$IMAGE_TAG' docker compose -f docker-compose.prod.yml pull app \
              && IMAGE_TAG='$IMAGE_TAG' docker compose -f docker-compose.prod.yml up -d --remove-orphans"

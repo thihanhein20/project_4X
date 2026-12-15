@@ -1,23 +1,16 @@
-# Production stack run on the deploy host by the CD workflow. It uses the published images
-# and an external PostgreSQL database. Put an .env file next to this one containing:
-#   DATABASE_URL=postgresql://user:password@host:5432/project_ix
+# Production stack run on the deploy host by the CD workflow. Put an .env file next to this one containing:
+#   HEAVEN_APP_URL=https://heaven.hanindustries.net/data/v1/project_4x_app
+#   HEAVEN_APP_KEY=<server-side hv_... install key>
 #   ACCESS_CODE_SECRET=<at least 32 random characters>
 
 services:
-  migrate:
-    image: ghcr.io/thihanhein20/project_4x-migrator:${IMAGE_TAG:-main}
-    environment:
-      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env}
-
   app:
     image: ghcr.io/thihanhein20/project_4x:${IMAGE_TAG:-main}
     restart: unless-stopped
     environment:
-      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env}
+      HEAVEN_APP_URL: ${HEAVEN_APP_URL:?Set HEAVEN_APP_URL in .env}
+      HEAVEN_APP_KEY: ${HEAVEN_APP_KEY:?Set HEAVEN_APP_KEY in .env}
       ACCESS_CODE_SECRET: ${ACCESS_CODE_SECRET:?Set ACCESS_CODE_SECRET in .env}
-    depends_on:
-      migrate:
-        condition: service_completed_successfully
 
   nginx:
     image: nginx:1.27-alpine

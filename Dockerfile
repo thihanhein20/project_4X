@@ -1,16 +1,13 @@
 # syntax=docker/dockerfile:1.7
 # Multi-stage build for Project IX.
-#   runner   – the production web server (default target)
-#   migrator – applies database migrations and seeds sample content, then exits
+#   runner – the production web server (default target)
 
 ARG NODE_IMAGE=node:22-alpine
 
 # ---- Dependencies -----------------------------------------------------------
 FROM ${NODE_IMAGE} AS deps
 WORKDIR /app
-COPY package.json package-lock.json prisma.config.ts ./
-COPY prisma ./prisma
-# `postinstall` generates the Prisma client, which needs the schema copied above.
+COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 
 # ---- Build ------------------------------------------------------------------
@@ -18,12 +15,6 @@ FROM deps AS builder
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY . .
 RUN npm run build
-
-# ---- Migrations & seed ------------------------------------------------------
-FROM deps AS migrator
-ENV NODE_ENV=production
-COPY . .
-CMD ["sh", "-c", "npx prisma migrate deploy && npx prisma db seed"]
 
 # ---- Runtime ----------------------------------------------------------------
 FROM ${NODE_IMAGE} AS runner

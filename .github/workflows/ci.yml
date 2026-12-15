@@ -14,25 +14,12 @@ permissions:
 
 env:
   NODE_VERSION: 22
-  # Test-only values: these never reach a deployed environment.
-  DATABASE_URL: postgresql://postgres:postgres@localhost:5432/project_ix_test
-  ACCESS_CODE_SECRET: ci-only-access-code-secret-not-used-anywhere-else
 
 jobs:
   quality:
     name: Format, lint, typecheck & unit tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: project_ix_test
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -43,9 +30,7 @@ jobs:
       - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
-      - name: Apply database migrations (for integration tests)
-        run: npm run db:deploy
-      - name: Unit & integration tests
+      - name: Unit tests
         run: npm run test:coverage
       - uses: actions/upload-artifact@v7
         if: always()
@@ -59,16 +44,6 @@ jobs:
     needs: quality
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: project_ix_test
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -77,8 +52,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run db:deploy
-      - run: npm run db:seed
       - run: npm run build
       - run: npx playwright test
       - uses: actions/upload-artifact@v7

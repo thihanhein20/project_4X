@@ -29,7 +29,7 @@
 ## Tests
 
 - Every domain rule and service use case needs unit tests (`*.test.ts` next to the code).
-- Repository changes need an integration test (`*.integration.test.ts`, runs when `DATABASE_URL` is set).
+- Repository changes should include focused tests for the storage-independent behavior where practical.
 - User-visible flows need a Playwright test in `e2e/`.
 
 ## Content

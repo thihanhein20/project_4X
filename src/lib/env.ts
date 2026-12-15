@@ -7,7 +7,8 @@ const emptyAsUndefined = (value: unknown) => (value === '' ? undefined : value);
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-  DATABASE_URL: z.preprocess(emptyAsUndefined, z.url().optional()),
+  HEAVEN_APP_URL: z.preprocess(emptyAsUndefined, z.url().optional()),
+  HEAVEN_APP_KEY: z.preprocess(emptyAsUndefined, z.string().min(1).optional()),
   ACCESS_CODE_SECRET: z.preprocess(
     emptyAsUndefined,
     z.string().min(32, 'ACCESS_CODE_SECRET must be at least 32 characters').optional(),
@@ -16,8 +17,9 @@ const envSchema = z.object({
 
 export interface ServerEnv {
   nodeEnv: 'development' | 'test' | 'production';
-  /** Null means "use the in-memory store" (never allowed in production). */
-  databaseUrl: string | null;
+  /** Both Heaven values are null only when running the in-memory development fallback. */
+  heavenAppUrl: string | null;
+  heavenAppKey: string | null;
   accessCodeSecret: string;
 }
 
@@ -29,8 +31,11 @@ export function loadEnv(source: Record<string, string | undefined> = process.env
   const env = parsed.data;
   const isProduction = env.NODE_ENV === 'production';
 
-  if (isProduction && !env.DATABASE_URL) {
-    throw new Error('DATABASE_URL is required in production');
+  if (Boolean(env.HEAVEN_APP_URL) !== Boolean(env.HEAVEN_APP_KEY)) {
+    throw new Error('HEAVEN_APP_URL and HEAVEN_APP_KEY must be configured together');
+  }
+  if (isProduction && !env.HEAVEN_APP_URL) {
+    throw new Error('HEAVEN_APP_URL and HEAVEN_APP_KEY are required in production');
   }
   if (isProduction && !env.ACCESS_CODE_SECRET) {
     throw new Error('ACCESS_CODE_SECRET is required in production');
@@ -38,7 +43,8 @@ export function loadEnv(source: Record<string, string | undefined> = process.env
 
   return {
     nodeEnv: env.NODE_ENV,
-    databaseUrl: env.DATABASE_URL ?? null,
+    heavenAppUrl: env.HEAVEN_APP_URL ?? null,
+    heavenAppKey: env.HEAVEN_APP_KEY ?? null,
     accessCodeSecret: env.ACCESS_CODE_SECRET ?? DEVELOPMENT_ACCESS_CODE_SECRET,
   };
 }
