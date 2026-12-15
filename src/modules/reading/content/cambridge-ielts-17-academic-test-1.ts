@@ -1,6 +1,10 @@
 import type { ReadingTestContent } from '../domain/content-schema';
 
-import { passage1Text, passage2Text, passage3Text } from './cambridge-ielts-17-test-1-passages';
+import {
+  passage1Paragraphs,
+  passage2Paragraphs,
+  passage3Paragraphs,
+} from './cambridge-ielts-17-test-1-passages';
 
 const explanation = 'Answer taken from the Cambridge IELTS 17 Academic Test 1 answer key.';
 const note = 'Complete the notes. Choose ONE WORD ONLY from the passage for each answer.';
@@ -10,7 +14,7 @@ export const cambridgeIelts17AcademicTest1: ReadingTestContent = {
   passages: [
     {
       title: 'The development of the London underground railway',
-      paragraphs: [{ text: passage1Text }],
+      paragraphs: passage1Paragraphs.map((text) => ({ text })),
       questionGroups: [
         {
           type: 'sentence-completion',
@@ -118,7 +122,7 @@ export const cambridgeIelts17AcademicTest1: ReadingTestContent = {
     },
     {
       title: 'Stadiums: past, present and future',
-      paragraphs: [{ text: passage2Text }],
+      paragraphs: passage2Paragraphs.map((paragraph) => ({ ...paragraph })),
       questionGroups: [
         {
           type: 'matching-information',
@@ -242,7 +246,7 @@ export const cambridgeIelts17AcademicTest1: ReadingTestContent = {
     {
       title: 'To catch a king',
       subtitle: 'Anna Keay reviews Charles Spencer’s book about the hunt for King Charles II.',
-      paragraphs: [{ text: passage3Text }],
+      paragraphs: passage3Paragraphs.map((text) => ({ text })),
       questionGroups: [
         {
           type: 'summary-completion',

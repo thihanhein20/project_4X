@@ -79,7 +79,7 @@ export function PassageView({
                 {paragraph.label}
               </span>
             )}
-            <p data-paragraph-index={index}>
+            <p data-paragraph-index={index} className="whitespace-pre-line">
               {segmentText(
                 paragraph.text,
                 highlights.filter((h) => h.paragraph === index),
