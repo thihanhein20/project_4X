@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 
 import { SiteHeader } from '@/components/layout/site-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -37,24 +36,6 @@ export default async function DashboardPage() {
             Choose a full test, practise a single passage, or work without a timer.
           </p>
         </div>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Practise with your own IELTS book</CardTitle>
-            <CardDescription>
-              Open a Reading PDF beside a 60-minute answer sheet. Your PDF stays in this browser and
-              is not uploaded to the site.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Link
-              href="/reading/pdf-practice"
-              className="bg-primary text-primary-foreground inline-flex h-9 items-center rounded-md px-4 text-sm font-medium hover:bg-blue-800"
-            >
-              Open PDF practice
-            </Link>
-          </CardContent>
-        </Card>
 
         <section aria-labelledby="tests-heading" className="space-y-4">
           <h2 id="tests-heading" className="sr-only">
