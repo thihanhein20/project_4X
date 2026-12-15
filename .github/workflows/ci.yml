@@ -45,20 +45,24 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      # The production server (`next start`) refuses to run without these.
-      # Set the HEAVEN_TEST_APP_URL repository variable to point tests at a separate Heaven
-      # app, so test candidates and attempts stay out of the live data.
+      # The production server (`next start`) refuses to run without HEAVEN_APP_URL,
+      # HEAVEN_APP_KEY and ACCESS_CODE_SECRET.
       HEAVEN_APP_URL: ${{ vars.HEAVEN_TEST_APP_URL || 'https://heaven.hanindustries.net/data/v1/project_4x_app' }}
-      HEAVEN_APP_KEY: ${{ secrets.HEAVEN_APP_KEY }}
       # CI-only value; it never reaches a deployed environment.
       ACCESS_CODE_SECRET: ci-only-access-code-secret-not-used-anywhere-else
     steps:
-      - name: Check required secrets
+      # Each run registers its own Heaven App Data user, so no stored secret is needed and
+      # test data stays apart from the live data. The user is deleted when the job ends.
+      - name: Register a temporary Heaven user
         run: |
-          if [ -z "$HEAVEN_APP_KEY" ]; then
-            echo "::error::The HEAVEN_APP_KEY repository secret is not set (Settings > Secrets and variables > Actions)."
+          secret=$(curl -fsS --retry 3 -X POST "$HEAVEN_APP_URL/register" \
+            -H 'Content-Type: application/json' -d '{"label":"ci"}' | jq -r '.secret')
+          if [ -z "$secret" ] || [ "$secret" = "null" ]; then
+            echo "::error::Heaven did not return a key. Check that the app allows new users."
             exit 1
           fi
+          echo "::add-mask::$secret"
+          echo "HEAVEN_APP_KEY=$secret" >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
@@ -74,6 +78,11 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+      - name: Delete the temporary Heaven user
+        if: always() && env.HEAVEN_APP_KEY != ''
+        run: |
+          curl -fsS -X DELETE "$HEAVEN_APP_URL/me" \
+            -H "Authorization: Bearer $HEAVEN_APP_KEY" -o /dev/null
 
   docker:
     name: Docker image builds
