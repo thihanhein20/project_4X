@@ -11,8 +11,12 @@ export async function createCandidate(page: Page): Promise<string> {
   return code;
 }
 
+/** The test the end-to-end specs are written against; its questions and answers are known. */
+export const E2E_TEST_SLUG = 'academic-practice-test-1';
+
+/** Starts an attempt from the dashboard card of {@link E2E_TEST_SLUG}. */
 export async function startTest(page: Page, button: RegExp | string): Promise<void> {
-  await page.getByRole('button', { name: button }).click();
+  await page.getByTestId(`test-${E2E_TEST_SLUG}`).getByRole('button', { name: button }).click();
   await expect(page).toHaveURL(/\/reading\/attempts\/[^/]+$/);
   await expect(page.getByRole('navigation', { name: 'Question navigation' })).toBeVisible();
 }
