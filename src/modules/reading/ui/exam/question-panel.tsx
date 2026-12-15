@@ -42,7 +42,9 @@ export function QuestionPanel({ passage, ...props }: QuestionPanelProps) {
             <h3 id={`group-${first}`} className="text-lg font-bold">
               {first === last ? `Question ${first}` : `Questions ${first}–${last}`}
             </h3>
-            <p className="text-muted-foreground mt-1 mb-5 text-sm">{group.instructions}</p>
+            <p className="text-muted-foreground mt-1 mb-5 text-sm whitespace-pre-line">
+              {group.instructions}
+            </p>
             <QuestionGroupView group={group} {...props} />
           </section>
         );
